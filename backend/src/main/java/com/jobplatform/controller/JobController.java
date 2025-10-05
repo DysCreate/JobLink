@@ -1,0 +1,216 @@
+package com.jobplatform.controller;
+
+import com.jobplatform.dao.*;
+import com.jobplatform.dto.ErrorResponse;
+import com.jobplatform.dto.JobRequest;
+import com.jobplatform.dto.JobResponse;
+import com.jobplatform.model.Application;
+import com.jobplatform.model.Job;
+import com.jobplatform.model.User;
+import com.jobplatform.util.JWTUtil;
+import io.javalin.http.Context;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+public class JobController {
+    private final JobDAO jobDAO = new JobDAOImpl();
+    private final UserDAO userDAO = new UserDAOImpl();
+    private final ApplicationDAO applicationDAO = new ApplicationDAOImpl();
+
+    public void createJob(Context ctx) {
+        try {
+            // Get user ID from JWT token
+            Long userId = (Long) ctx.attribute("userId");
+            String userRole = (String) ctx.attribute("role");
+
+            // Only employers can create jobs
+            if (!"EMPLOYER".equals(userRole)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "Only employers can create jobs"));
+                return;
+            }
+
+            JobRequest request = ctx.bodyAsClass(JobRequest.class);
+
+            // Validate input
+            if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
+                ctx.status(400).json(new ErrorResponse("VALIDATION_ERROR", "Title is required"));
+                return;
+            }
+            if (request.getDescription() == null || request.getDescription().trim().isEmpty()) {
+                ctx.status(400).json(new ErrorResponse("VALIDATION_ERROR", "Description is required"));
+                return;
+            }
+            if (request.getPay() == null || request.getPay().doubleValue() <= 0) {
+                ctx.status(400).json(new ErrorResponse("VALIDATION_ERROR", "Pay must be greater than 0"));
+                return;
+            }
+            if (request.getLocation() == null || request.getLocation().trim().isEmpty()) {
+                ctx.status(400).json(new ErrorResponse("VALIDATION_ERROR", "Location is required"));
+                return;
+            }
+
+            // Get employer
+            Optional<User> employerOptional = userDAO.findById(userId);
+            if (employerOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("USER_NOT_FOUND", "Employer not found"));
+                return;
+            }
+
+            // Create job
+            Job job = new Job();
+            job.setTitle(request.getTitle());
+            job.setDescription(request.getDescription());
+            job.setPay(request.getPay());
+            job.setLocation(request.getLocation());
+            job.setCategory(request.getCategory());
+            job.setStatus(Job.Status.OPEN);
+            job.setEmployer(employerOptional.get());
+
+            job = jobDAO.save(job);
+
+            ctx.status(201).json(JobResponse.fromJob(job));
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while creating the job"));
+        }
+    }
+
+    public void getAllJobs(Context ctx) {
+        try {
+            List<Job> jobs = jobDAO.findAll();
+            List<JobResponse> response = jobs.stream()
+                    .map(JobResponse::fromJob)
+                    .collect(Collectors.toList());
+            ctx.status(200).json(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while fetching jobs"));
+        }
+    }
+
+    public void getJobById(Context ctx) {
+        try {
+            Long jobId = Long.parseLong(ctx.pathParam("id"));
+            Optional<Job> jobOptional = jobDAO.findById(jobId);
+
+            if (jobOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("JOB_NOT_FOUND", "Job not found"));
+                return;
+            }
+
+            ctx.status(200).json(JobResponse.fromJob(jobOptional.get()));
+        } catch (NumberFormatException e) {
+            ctx.status(400).json(new ErrorResponse("INVALID_ID", "Invalid job ID"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while fetching the job"));
+        }
+    }
+
+    public void assignJob(Context ctx) {
+        try {
+            Long jobId = Long.parseLong(ctx.pathParam("id"));
+            Long userId = (Long) ctx.attribute("userId");
+            String userRole = (String) ctx.attribute("role");
+
+            // Only employees can take jobs
+            if (!"EMPLOYEE".equals(userRole)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "Only employees can take jobs"));
+                return;
+            }
+
+            // Get job
+            Optional<Job> jobOptional = jobDAO.findById(jobId);
+            if (jobOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("JOB_NOT_FOUND", "Job not found"));
+                return;
+            }
+
+            Job job = jobOptional.get();
+
+            // Check if job is already assigned
+            if (job.getStatus() != Job.Status.OPEN) {
+                ctx.status(400).json(new ErrorResponse("JOB_NOT_AVAILABLE", "Job is not available"));
+                return;
+            }
+
+            // Get employee
+            Optional<User> employeeOptional = userDAO.findById(userId);
+            if (employeeOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("USER_NOT_FOUND", "Employee not found"));
+                return;
+            }
+
+            // Check if employee has already applied
+            Optional<Application> existingApplication = applicationDAO.findByJobIdAndEmployeeId(jobId, userId);
+            if (existingApplication.isPresent()) {
+                ctx.status(400).json(new ErrorResponse("ALREADY_APPLIED", "You have already applied to this job"));
+                return;
+            }
+
+            // Create application and update job status
+            Application application = new Application();
+            application.setJob(job);
+            application.setEmployee(employeeOptional.get());
+            application.setStatus(Application.Status.ACCEPTED);
+
+            applicationDAO.save(application);
+
+            // Update job status to ASSIGNED
+            job.setStatus(Job.Status.ASSIGNED);
+            jobDAO.update(job);
+
+            ctx.status(200).json(JobResponse.fromJob(job));
+        } catch (NumberFormatException e) {
+            ctx.status(400).json(new ErrorResponse("INVALID_ID", "Invalid job ID"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while assigning the job"));
+        }
+    }
+
+    public void getUserJobs(Context ctx) {
+        try {
+            Long userId = Long.parseLong(ctx.pathParam("id"));
+            Long requestUserId = (Long) ctx.attribute("userId");
+
+            // Users can only view their own jobs
+            if (!userId.equals(requestUserId)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "You can only view your own jobs"));
+                return;
+            }
+
+            // Get user
+            Optional<User> userOptional = userDAO.findById(userId);
+            if (userOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("USER_NOT_FOUND", "User not found"));
+                return;
+            }
+
+            User user = userOptional.get();
+
+            if (user.getRole() == User.Role.EMPLOYER) {
+                // Get jobs posted by employer
+                List<Job> jobs = jobDAO.findByEmployerId(userId);
+                List<JobResponse> response = jobs.stream()
+                        .map(JobResponse::fromJob)
+                        .collect(Collectors.toList());
+                ctx.status(200).json(response);
+            } else {
+                // Get jobs taken by employee
+                List<Application> applications = applicationDAO.findByEmployeeId(userId);
+                List<JobResponse> response = applications.stream()
+                        .map(app -> JobResponse.fromJob(app.getJob()))
+                        .collect(Collectors.toList());
+                ctx.status(200).json(response);
+            }
+        } catch (NumberFormatException e) {
+            ctx.status(400).json(new ErrorResponse("INVALID_ID", "Invalid user ID"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while fetching user jobs"));
+        }
+    }
+}
