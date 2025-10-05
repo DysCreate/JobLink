@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { jobAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -10,21 +10,49 @@ const JobDetails = () => {
   const [error, setError] = useState('');
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [savedJobs, setSavedJobs] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('savedJobs') || '[]'); } catch { return []; }
+  });
 
-  useEffect(() => {
-    fetchJob();
-  }, [id]);
+  const mountedRef = useRef(true);
 
   const fetchJob = async () => {
+    setLoading(true);
     try {
       const response = await jobAPI.getJobById(id);
-      setJob(response.data);
+      if (mountedRef.current) setJob(response.data);
     } catch (err) {
-      setError('Failed to fetch job details');
+      if (mountedRef.current) setError('Failed to fetch job details');
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   };
+
+  const toggleSave = (job) => {
+    const exists = savedJobs.find(s => s.id === job.id);
+    let next;
+    if (exists) next = savedJobs.filter(s => s.id !== job.id);
+    else next = [job, ...savedJobs];
+    setSavedJobs(next);
+    localStorage.setItem('savedJobs', JSON.stringify(next));
+    try { window.dispatchEvent(new Event('savedJobsChanged')); } catch (e) {}
+  };
+
+  const handleShare = () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: job.title, url }).catch(()=>{});
+    } else {
+      navigator.clipboard?.writeText(url);
+      alert('Link copied to clipboard');
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    fetchJob();
+    return () => { mountedRef.current = false; };
+  }, [id]);
 
   const handleApply = async () => {
     if (!user) {
@@ -109,6 +137,10 @@ const JobDetails = () => {
               Apply for this Job
             </button>
           )}
+          <button className="btn" onClick={() => toggleSave(job)}>
+            {savedJobs.find(s => s.id === job.id) ? 'Unsave' : 'Save'}
+          </button>
+          <button className="btn" onClick={handleShare}>Share</button>
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ import Register from './pages/Register';
 import JobList from './pages/JobList';
 import JobDetails from './pages/JobDetails';
 import Dashboard from './pages/Dashboard';
+import SavedJobs from './pages/SavedJobs';
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/jobs" element={<JobList />} />
             <Route path="/jobs/:id" element={<JobDetails />} />
+            <Route path="/saved" element={<SavedJobs />} />
             <Route
               path="/dashboard"
               element={
