@@ -16,11 +16,22 @@ public class JobDAOImpl implements JobDAO {
     public Job save(Job job) {
         Transaction transaction = null;
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            System.out.println("DEBUG DAO: Saving job: " + job.getTitle());
             transaction = session.beginTransaction();
             session.persist(job);
+            
+            // Explicitly initialize employer BEFORE commit to prevent LazyInitializationException
+            if (job.getEmployer() != null) {
+                System.out.println("DEBUG DAO: Initializing employer for saved job");
+                Hibernate.initialize(job.getEmployer());
+            }
+            
             transaction.commit();
+            System.out.println("DEBUG DAO: Job saved successfully with ID: " + job.getId());
             return job;
         } catch (Exception e) {
+            System.err.println("ERROR in save(): " + e.getClass().getName() + " - " + e.getMessage());
+            e.printStackTrace();
             if (transaction != null) {
                 transaction.rollback();
             }

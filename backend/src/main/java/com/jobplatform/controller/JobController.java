@@ -21,9 +21,11 @@ public class JobController {
 
     public void createJob(Context ctx) {
         try {
+            System.out.println("DEBUG: createJob() called");
             // Get user ID from JWT token
             Long userId = (Long) ctx.attribute("userId");
             String userRole = (String) ctx.attribute("role");
+            System.out.println("DEBUG: User ID: " + userId + ", Role: " + userRole);
 
             // Only employers can create jobs
             if (!"EMPLOYER".equals(userRole)) {
@@ -32,6 +34,7 @@ public class JobController {
             }
 
             JobRequest request = ctx.bodyAsClass(JobRequest.class);
+            System.out.println("DEBUG: Job request - Title: " + request.getTitle() + ", Pay: " + request.getPay());
 
             // Validate input
             if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
@@ -51,13 +54,16 @@ public class JobController {
                 return;
             }
 
+            System.out.println("DEBUG: Fetching employer with ID: " + userId);
             // Get employer
             Optional<User> employerOptional = userDAO.findById(userId);
             if (employerOptional.isEmpty()) {
+                System.err.println("ERROR: Employer not found with ID: " + userId);
                 ctx.status(404).json(new ErrorResponse("USER_NOT_FOUND", "Employer not found"));
                 return;
             }
 
+            System.out.println("DEBUG: Creating job object");
             // Create job
             Job job = new Job();
             job.setTitle(request.getTitle());
@@ -68,10 +74,18 @@ public class JobController {
             job.setStatus(Job.Status.OPEN);
             job.setEmployer(employerOptional.get());
 
+            System.out.println("DEBUG: Saving job to database");
             job = jobDAO.save(job);
+            System.out.println("DEBUG: Job saved with ID: " + job.getId());
 
-            ctx.status(201).json(JobResponse.fromJob(job));
+            System.out.println("DEBUG: Converting job to response");
+            JobResponse response = JobResponse.fromJob(job);
+            System.out.println("DEBUG: Job successfully created and converted to response");
+            
+            ctx.status(201).json(response);
         } catch (Exception e) {
+            System.err.println("ERROR in createJob: " + e.getClass().getName());
+            System.err.println("ERROR message: " + e.getMessage());
             e.printStackTrace();
             ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while creating the job"));
         }

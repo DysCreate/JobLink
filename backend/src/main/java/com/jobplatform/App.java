@@ -8,6 +8,10 @@ import com.jobplatform.util.JWTUtil;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.security.RouteRole;
+import io.javalin.json.JavalinJackson;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.databind.SerializationFeature;
 
 import java.util.Set;
 
@@ -20,6 +24,12 @@ public class App {
         JobController jobController = new JobController();
 
         Javalin app = Javalin.create(config -> {
+            // Configure Jackson to handle Java Time (LocalDateTime)
+            ObjectMapper mapper = new ObjectMapper()
+                    .registerModule(new JavaTimeModule())
+                    .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+            JavalinJackson javalinJackson = new JavalinJackson(mapper);
+            config.jsonMapper(javalinJackson);
             // Enable CORS for all origins
             config.plugins.enableCors(cors -> {
                 cors.add(it -> {
@@ -71,7 +81,9 @@ public class App {
 
         // Job routes
         app.get("/api/jobs", jobController::getAllJobs); // Public
+        app.get("/api/jobs/", jobController::getAllJobs); // Public (trailing slash)
         app.get("/api/jobs/{id}", jobController::getJobById); // Public
+        app.get("/api/jobs/{id}/", jobController::getJobById); // Public (trailing slash)
         app.post("/api/jobs", jobController::createJob, Role.AUTHENTICATED); // Protected
         app.put("/api/jobs/{id}/assign", jobController::assignJob, Role.AUTHENTICATED); // Protected
         app.get("/api/users/{id}/jobs", jobController::getUserJobs, Role.AUTHENTICATED); // Protected

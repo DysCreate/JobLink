@@ -56,7 +56,7 @@ public class JobResponse {
                 job.getPay(),
                 job.getLocation(),
                 job.getCategory(),
-                job.getStatus().name(),
+                job.getStatus() != null ? job.getStatus().name() : "OPEN",
                 employerId,
                 employerName,
                 employerEmail,
