@@ -9,6 +9,9 @@ const Register = () => {
     email: '',
     password: '',
     role: 'EMPLOYEE',
+    jobTitle: '',
+    experienceYears: '',
+    experienceSummary: '',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -88,6 +91,38 @@ const Register = () => {
             <option value="EMPLOYER">Employer (Posting jobs)</option>
           </select>
         </div>
+        {formData.role === 'EMPLOYEE' && (
+          <>
+            <div className="form-group">
+              <label>Current Job Title (optional)</label>
+              <input
+                type="text"
+                name="jobTitle"
+                value={formData.jobTitle}
+                onChange={handleChange}
+              />
+            </div>
+            <div className="form-group">
+              <label>Years of Experience (optional)</label>
+              <input
+                type="number"
+                name="experienceYears"
+                min="0"
+                step="1"
+                value={formData.experienceYears}
+                onChange={handleChange}
+              />
+            </div>
+            <div className="form-group">
+              <label>Experience Summary (optional)</label>
+              <textarea
+                name="experienceSummary"
+                value={formData.experienceSummary}
+                onChange={handleChange}
+              />
+            </div>
+          </>
+        )}
         <button type="submit" className="btn" disabled={loading}>
           {loading ? 'Registering...' : 'Register'}
         </button>

@@ -186,7 +186,23 @@ public class JobController {
             job.setStatus(Job.Status.ASSIGNED);
             jobDAO.update(job);
 
-            ctx.status(200).json(JobResponse.fromJob(job));
+            // Return job details along with contact info if assigned
+            JobResponse base = JobResponse.fromJob(job);
+            ctx.status(200).json(base);
+            // Return assignment details including both parties' contact info
+            ctx.status(200).json(new com.jobplatform.dto.AssignmentResponse(
+                    job.getId(),
+                    job.getTitle(),
+                    job.getEmployer().getId(),
+                    job.getEmployer().getName(),
+                    job.getEmployer().getEmail(),
+                    employeeOptional.get().getId(),
+                    employeeOptional.get().getName(),
+                    employeeOptional.get().getEmail(),
+                    employeeOptional.get().getJobTitle(),
+                    employeeOptional.get().getExperienceYears(),
+                    employeeOptional.get().getExperienceSummary()
+            ));
         } catch (NumberFormatException e) {
             ctx.status(400).json(new ErrorResponse("INVALID_ID", "Invalid job ID"));
         } catch (Exception e) {

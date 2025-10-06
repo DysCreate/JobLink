@@ -67,8 +67,17 @@ const JobDetails = () => {
     }
 
     try {
-      await jobAPI.assignJob(id);
-      alert('Successfully applied for the job!');
+      const res = await jobAPI.assignJob(id);
+      const data = res.data;
+      if (data && data.employeeEmail && data.employerEmail) {
+        alert(
+          `Applied!\nEmployer: ${data.employerName} (${data.employerEmail})\nYou: ${data.employeeName} (${data.employeeEmail})` +
+          (data.employeeJobTitle ? `\nYour Title: ${data.employeeJobTitle}` : '') +
+          (data.employeeExperienceYears != null ? `\nYears Exp: ${data.employeeExperienceYears}` : '')
+        );
+      } else {
+        alert('Successfully applied for the job!');
+      }
       fetchJob(); // Refresh job details
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to apply for the job');

@@ -52,6 +52,13 @@ public class AuthController {
             user.setPassword(BCrypt.hashpw(request.getPassword(), BCrypt.gensalt()));
             user.setRole(User.Role.valueOf(request.getRole()));
 
+            // If employee, capture experience fields (optional)
+            if (user.getRole() == User.Role.EMPLOYEE) {
+                user.setJobTitle(request.getJobTitle());
+                user.setExperienceYears(request.getExperienceYears());
+                user.setExperienceSummary(request.getExperienceSummary());
+            }
+
             user = userDAO.save(user);
 
             // Generate JWT token
