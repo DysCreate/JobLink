@@ -79,12 +79,22 @@ public class JobController {
 
     public void getAllJobs(Context ctx) {
         try {
+            System.out.println("DEBUG: getAllJobs() called");
             List<Job> jobs = jobDAO.findAll();
+            System.out.println("DEBUG: Found " + jobs.size() + " jobs");
+            
             List<JobResponse> response = jobs.stream()
-                    .map(JobResponse::fromJob)
+                    .map(job -> {
+                        System.out.println("DEBUG: Converting job " + job.getId() + " to response");
+                        return JobResponse.fromJob(job);
+                    })
                     .collect(Collectors.toList());
+            
+            System.out.println("DEBUG: Successfully converted all jobs to response");
             ctx.status(200).json(response);
         } catch (Exception e) {
+            System.err.println("ERROR in getAllJobs: " + e.getClass().getName());
+            System.err.println("ERROR message: " + e.getMessage());
             e.printStackTrace();
             ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while fetching jobs"));
         }

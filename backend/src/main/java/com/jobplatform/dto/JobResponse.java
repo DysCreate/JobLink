@@ -38,6 +38,17 @@ public class JobResponse {
     }
 
     public static JobResponse fromJob(Job job) {
+        // Safely handle null employer
+        Long employerId = null;
+        String employerName = null;
+        String employerEmail = null;
+        
+        if (job.getEmployer() != null) {
+            employerId = job.getEmployer().getId();
+            employerName = job.getEmployer().getName();
+            employerEmail = job.getEmployer().getEmail();
+        }
+        
         return new JobResponse(
                 job.getId(),
                 job.getTitle(),
@@ -46,9 +57,9 @@ public class JobResponse {
                 job.getLocation(),
                 job.getCategory(),
                 job.getStatus().name(),
-                job.getEmployer().getId(),
-                job.getEmployer().getName(),
-                job.getEmployer().getEmail(),
+                employerId,
+                employerName,
+                employerEmail,
                 job.getCreatedAt()
         );
     }

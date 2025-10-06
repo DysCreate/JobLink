@@ -4,7 +4,7 @@ public class RegisterRequest {
     private String name;
     private String email;
     private String password;
-    private String role; // "EMPLOYER" or "EMPLOYEE"
+    private String role; 
 
     public RegisterRequest() {
     }

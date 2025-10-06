@@ -31,12 +31,12 @@ const Home = () => {
       <nav className="nav">
         <div className="container nav-container">
           <div className="logo">
-            <Briefcase className="logo-icon" />
-            <span>JobConnect</span>
+            
+            <span>JobLink</span>
           </div>
           <div className="nav-buttons">
-            <Button variant="outline">Login</Button>
-            <Button>Get Started</Button>
+            <a href="/login"><Button variant="outline">Login</Button></a>
+            <a href="/register"><Button>Get Started</Button></a>
           </div>
         </div>
       </nav>

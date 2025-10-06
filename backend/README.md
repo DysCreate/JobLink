@@ -5,7 +5,7 @@
 ### Using Maven
 ```bash
 mvn clean install
-mvn exec:java -Dexec.mainClass="com.jobplatform.App"
+mvn exec:java 
 ```
 
 ### Using Java directly
