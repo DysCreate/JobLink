@@ -237,4 +237,37 @@ public class JobController {
             ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while fetching user jobs"));
         }
     }
+
+    public void deleteJob(Context ctx) {
+        try {
+            Long jobId = Long.parseLong(ctx.pathParam("id"));
+            Long userId = (Long) ctx.attribute("userId");
+            String userRole = (String) ctx.attribute("role");
+
+            if (!"EMPLOYER".equals(userRole)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "Only employers can delete jobs"));
+                return;
+            }
+
+            Optional<Job> jobOptional = jobDAO.findById(jobId);
+            if (jobOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("JOB_NOT_FOUND", "Job not found"));
+                return;
+            }
+
+            Job job = jobOptional.get();
+            if (job.getEmployer() == null || !job.getEmployer().getId().equals(userId)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "You can only delete your own job posts"));
+                return;
+            }
+
+            jobDAO.delete(jobId);
+            ctx.status(204);
+        } catch (NumberFormatException e) {
+            ctx.status(400).json(new ErrorResponse("INVALID_ID", "Invalid job ID"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while deleting the job"));
+        }
+    }
 }

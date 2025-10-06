@@ -87,6 +87,8 @@ public class App {
         app.post("/api/jobs", jobController::createJob, Role.AUTHENTICATED); // Protected
         app.put("/api/jobs/{id}/assign", jobController::assignJob, Role.AUTHENTICATED); // Protected
         app.get("/api/users/{id}/jobs", jobController::getUserJobs, Role.AUTHENTICATED); // Protected
+        app.delete("/api/jobs/{id}", jobController::deleteJob, Role.AUTHENTICATED); // Protected
+        app.delete("/api/jobs/{id}/", jobController::deleteJob, Role.AUTHENTICATED); // Protected (trailing slash)
 
         System.out.println("Server started on http://localhost:7070");
 

@@ -34,6 +34,17 @@ const EmployerDashboard = () => {
     }
   };
 
+  const handleDelete = async (jobId) => {
+    const confirmDelete = window.confirm('Are you sure you want to delete this job?');
+    if (!confirmDelete) return;
+    try {
+      await jobAPI.deleteJob(jobId);
+      setJobs((prev) => prev.filter((j) => j.id !== jobId));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete job');
+    }
+  };
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -171,6 +182,9 @@ const EmployerDashboard = () => {
                 <Link to={`/jobs/${job.id}`}>
                   <button className="btn-view">View Details</button>
                 </Link>
+                <button className="btn-danger" onClick={() => handleDelete(job.id)} style={{ marginLeft: '0.5rem' }}>
+                  Delete
+                </button>
               </div>
             </div>
           ))}
