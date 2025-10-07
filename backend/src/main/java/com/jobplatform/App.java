@@ -87,6 +87,7 @@ public class App {
         app.post("/api/jobs", jobController::createJob, Role.AUTHENTICATED); // Protected
         app.put("/api/jobs/{id}/assign", jobController::assignJob, Role.AUTHENTICATED); // Protected
         app.get("/api/users/{id}/jobs", jobController::getUserJobs, Role.AUTHENTICATED); // Protected
+        app.get("/api/jobs/{id}/applicants", jobController::getJobApplicants, Role.AUTHENTICATED); // Protected
         app.delete("/api/jobs/{id}", jobController::deleteJob, Role.AUTHENTICATED); // Protected
         app.delete("/api/jobs/{id}/", jobController::deleteJob, Role.AUTHENTICATED); // Protected (trailing slash)
 

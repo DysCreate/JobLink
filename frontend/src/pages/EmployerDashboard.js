@@ -15,6 +15,8 @@ const EmployerDashboard = () => {
     location: '',
     category: '',
   });
+  const [applicants, setApplicants] = useState({});
+  const [loadingApplicants, setLoadingApplicants] = useState({});
   const { user } = useAuth();
 
   useEffect(() => {
@@ -31,6 +33,19 @@ const EmployerDashboard = () => {
       setError('Failed to fetch your jobs');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchJobApplicants = async (jobId) => {
+    setLoadingApplicants(prev => ({ ...prev, [jobId]: true }));
+    try {
+      const response = await jobAPI.getJobApplicants(jobId);
+      setApplicants(prev => ({ ...prev, [jobId]: response.data }));
+    } catch (err) {
+      console.error('Failed to fetch applicants:', err);
+      setError('Failed to fetch applicants for this job');
+    } finally {
+      setLoadingApplicants(prev => ({ ...prev, [jobId]: false }));
     }
   };
 
@@ -118,7 +133,7 @@ const EmployerDashboard = () => {
               />
             </div>
             <div className="form-group">
-              <label>Pay ($)</label>
+              <label>Pay (Rs)</label>
               <input
                 type="number"
                 name="pay"
@@ -166,12 +181,12 @@ const EmployerDashboard = () => {
           {jobs.map((job) => (
             <div key={job.id} className="job-card">
               <h3>{job.title}</h3>
-              <div className="job-pay">${job.pay}</div>
+              <div className="job-pay">Rs{job.pay}</div>
               <div className="job-location">📍 {job.location}</div>
               {job.category && (
                 <span className="job-category">{job.category}</span>
               )}
-              <span className={`job-status ${job.status.toLowerCase()}`}>
+              <span className={`job-status Rs{job.status.toLowerCase()}`}>
                 {job.status}
               </span>
               <p className="job-description">{job.description}</p>
@@ -179,13 +194,83 @@ const EmployerDashboard = () => {
                 Created: {new Date(job.createdAt).toLocaleDateString()}
               </div>
               <div className="job-actions">
-                <Link to={`/jobs/${job.id}`}>
+                <Link to={`/jobs/Rs{job.id}`}>
                   <button className="btn-view">View Details</button>
                 </Link>
+                <button 
+                  className="btn" 
+                  onClick={() => fetchJobApplicants(job.id)}
+                  disabled={loadingApplicants[job.id]}
+                  style={{ marginLeft: '0.5rem' }}
+                >
+                  {loadingApplicants[job.id] ? 'Loading...' : 'View Applicants'}
+                </button>
                 <button className="btn-danger" onClick={() => handleDelete(job.id)} style={{ marginLeft: '0.5rem' }}>
                   Delete
                 </button>
               </div>
+              
+              {/* Applicants Section */}
+              {applicants[job.id] && (
+                <div style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#f9fafb', borderRadius: '0.5rem' }}>
+                  <h4 style={{ marginBottom: '1rem', color: '#374151' }}>
+                    Applicants ({applicants[job.id].length})
+                  </h4>
+                  {applicants[job.id].length === 0 ? (
+                    <p style={{ color: '#6b7280', fontStyle: 'italic' }}>No applicants yet</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {applicants[job.id].map((applicant) => (
+                        <div key={applicant.applicationId} style={{ 
+                          padding: '1rem', 
+                          backgroundColor: 'white', 
+                          borderRadius: '0.375rem',
+                          border: '1px solid #e5e7eb'
+                        }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                            <div>
+                              <h5 style={{ margin: '0 0 0.25rem 0', color: '#111827' }}>{applicant.employeeName}</h5>
+                              <p style={{ margin: '0', color: '#6b7280', fontSize: '0.875rem' }}>{applicant.employeeEmail}</p>
+                            </div>
+                            <span style={{ 
+                              padding: '0.25rem 0.5rem', 
+                              borderRadius: '0.25rem', 
+                              fontSize: '0.75rem',
+                              fontWeight: '500',
+                              backgroundColor: applicant.applicationStatus === 'ACCEPTED' ? '#dcfce7' : '#fef3c7',
+                              color: applicant.applicationStatus === 'ACCEPTED' ? '#166534' : '#92400e'
+                            }}>
+                              {applicant.applicationStatus}
+                            </span>
+                          </div>
+                          
+                          {applicant.jobTitle && (
+                            <p style={{ margin: '0.25rem 0', color: '#374151', fontSize: '0.875rem' }}>
+                              <strong>Current Role:</strong> {applicant.jobTitle}
+                            </p>
+                          )}
+                          
+                          {applicant.experienceYears !== null && (
+                            <p style={{ margin: '0.25rem 0', color: '#374151', fontSize: '0.875rem' }}>
+                              <strong>Experience:</strong> {applicant.experienceYears} years
+                            </p>
+                          )}
+                          
+                          {applicant.experienceSummary && (
+                            <p style={{ margin: '0.5rem 0 0 0', color: '#374151', fontSize: '0.875rem' }}>
+                              <strong>Summary:</strong> {applicant.experienceSummary}
+                            </p>
+                          )}
+                          
+                          <p style={{ margin: '0.5rem 0 0 0', color: '#6b7280', fontSize: '0.75rem' }}>
+                            Applied: {new Date(applicant.appliedAt).toLocaleString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>

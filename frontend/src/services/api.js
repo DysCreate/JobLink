@@ -51,6 +51,7 @@ export const jobAPI = {
   assignJob: (id) => api.put(`/jobs/${id}/assign`),
   getUserJobs: (userId) => api.get(`/users/${userId}/jobs`),
   deleteJob: (id) => api.delete(`/jobs/${id}`),
+  getJobApplicants: (id) => api.get(`/jobs/${id}/applicants`),
 };
 
 export default api;

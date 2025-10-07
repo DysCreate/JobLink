@@ -156,6 +156,7 @@ code {
 
 .btn-danger {
   background-color: #dc2626;
+  color: white;
 }
 
 .btn-danger:hover {
@@ -324,12 +325,14 @@ code {
 }
 
 .job-card .job-actions .btn-view {
-  background-color: #2563eb;
+  background-color: #070707;
   color: white;
+  height: 55px;
+  width: 95px;
 }
 
 .job-card .job-actions .btn-view:hover {
-  background-color: #1d4ed8;
+  background-color: #352b2b;
 }
 
 .job-card .job-actions .btn-apply {

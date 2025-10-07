@@ -4,6 +4,7 @@ import com.jobplatform.dao.*;
 import com.jobplatform.dto.ErrorResponse;
 import com.jobplatform.dto.JobRequest;
 import com.jobplatform.dto.JobResponse;
+import com.jobplatform.dto.ApplicantResponse;
 import com.jobplatform.model.Application;
 import com.jobplatform.model.Job;
 import com.jobplatform.model.User;
@@ -284,6 +285,46 @@ public class JobController {
         } catch (Exception e) {
             e.printStackTrace();
             ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while deleting the job"));
+        }
+    }
+
+    public void getJobApplicants(Context ctx) {
+        try {
+            Long jobId = Long.parseLong(ctx.pathParam("id"));
+            Long userId = (Long) ctx.attribute("userId");
+            String userRole = (String) ctx.attribute("role");
+
+            // Only employers can view applicants
+            if (!"EMPLOYER".equals(userRole)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "Only employers can view job applicants"));
+                return;
+            }
+
+            // Verify the job exists and belongs to the requesting employer
+            Optional<Job> jobOptional = jobDAO.findById(jobId);
+            if (jobOptional.isEmpty()) {
+                ctx.status(404).json(new ErrorResponse("JOB_NOT_FOUND", "Job not found"));
+                return;
+            }
+
+            Job job = jobOptional.get();
+            if (job.getEmployer() == null || !job.getEmployer().getId().equals(userId)) {
+                ctx.status(403).json(new ErrorResponse("FORBIDDEN", "You can only view applicants for your own jobs"));
+                return;
+            }
+
+            // Get all applications for this job
+            List<Application> applications = applicationDAO.findByJobId(jobId);
+            List<ApplicantResponse> applicants = applications.stream()
+                    .map(ApplicantResponse::fromApplication)
+                    .collect(Collectors.toList());
+
+            ctx.status(200).json(applicants);
+        } catch (NumberFormatException e) {
+            ctx.status(400).json(new ErrorResponse("INVALID_ID", "Invalid job ID"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).json(new ErrorResponse("SERVER_ERROR", "An error occurred while fetching job applicants"));
         }
     }
 }
